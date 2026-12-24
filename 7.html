@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="zh-SG">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>六年级高华第7课《新加坡的过去与现在》语文互动游戏</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", serif;
+      background: linear-gradient(155deg, #FEF9C3 0%, #E0F2FE 50%, #DCFCE7 100%);
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+    .font-fun {
+      font-family: "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", serif;
+      letter-spacing: 0.03em;
+    }
+    .font-kaiti {
+      font-family: "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", serif;
+    }
+    .font-en {
+      font-family: 'Patrick Hand', 'Comic Sans MS', cursive, sans-serif;
+    }
+    .btn-3d {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.2);
+      cursor: pointer;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.2);
+    }
+    .btn-3d:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none !important;
+      z-index: 9999;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.86); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .slot-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 68px;
+      height: 40px;
+      padding: 0 12px;
+      margin: 2px 4px;
+      border-radius: 12px;
+      border: 2.5px dashed #F59E0B;
+      background: #FFFBEB;
+      color: #D97706;
+      font-weight: 900;
+      font-size: 1.1rem;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    .slot-pill.active {
+      border-style: solid;
+      border-color: #2563EB;
+      background: #DBEAFE;
+      color: #1D4ED8;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    }
+    .slot-pill.filled {
+      border-style: solid;
+      border-color: #10B981;
+      background: #D1FAE5;
+      color: #065F46;
+    }
+    /* 3D 闪卡样式 */
+    .perspective-stage {
+      perspective: 1400px;
+      width: 100%;
+    }
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      min-height: 420px;
+      transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1);
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 28px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+    }
+    .card-front {
+      background: #FFFFFF;
+      border: 5px solid #F59E0B;
+    }
+    .card-back {
+      background: linear-gradient(160deg, #FFFBEB 0%, #FEF3C7 100%);
+      border: 5px solid #0284C7;
+      transform: rotateY(180deg);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- 顶部状态栏 -->
+  <header id="hud-bar" class="hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-4 border-amber-300 shadow-sm px-3 py-2 sm:px-5">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="bg-orange-500 text-white font-black text-xs sm:text-sm px-3 py-1 rounded-xl">6HCL 第7课《新加坡的过去与现在》</span>
+        <span id="hud-stage-name" class="text-sm sm:text-base font-black text-sky-800">第一关 · 42词闪卡</span>
+      </div>
+
+      <div class="flex-1 min-w-[130px] max-w-xs mx-1">
+        <div class="flex justify-between text-xs font-extrabold text-slate-600 mb-1">
+          <span id="hud-sub-progress">关卡进度 1 / 4</span>
+          <span id="hud-streak" class="text-rose-500 font-black"></span>
+        </div>
+        <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden border border-slate-300">
+          <div id="hud-progress-fill" class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-500 rounded-full transition-all duration-300" style="width: 25%;"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div id="hud-hearts" class="bg-rose-50 border-2 border-rose-200 rounded-xl px-2.5 py-1 text-base">❤️❤️❤️</div>
+        <div class="bg-amber-100 border-2 border-amber-400 rounded-xl px-3 py-1 font-black text-orange-600 text-sm sm:text-base">
+          ⭐ <span id="hud-score">0</span> 分
+        </div>
+        <button type="button" id="btn-home" class="bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 rounded-xl px-2.5 py-1 text-sm font-bold text-slate-700" title="返回主页">🏠</button>
+        <button type="button" id="btn-mute" class="bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 rounded-xl px-2.5 py-1 text-sm">🔊</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-3 py-5 sm:px-5 sm:py-7">
+
+    <!-- ==================== 1. 封面与五大关卡主页 ==================== -->
+    <section id="view-home" class="bg-white/95 rounded-3xl border-4 border-amber-300 shadow-xl p-5 sm:p-8 text-center">
+      <!-- 顶部温暖插画 -->
+      <div class="w-full max-w-2xl mx-auto mb-5 rounded-3xl overflow-hidden border-3 border-sky-200 bg-gradient-to-b from-sky-200 via-sky-50 to-amber-100">
+        <svg viewBox="0 0 720 190" class="w-full h-auto block">
+          <circle cx="95" cy="48" r="28" fill="#FDE047" stroke="#F59E0B" stroke-width="4"/>
+          <path d="M0,150 Q360,130 720,150 L720,190 L0,190 Z" fill="#4ADE80"/>
+          <rect x="165" y="42" width="390" height="102" rx="18" fill="#FFFFFF" stroke="#F59E0B" stroke-width="4"/>
+          <text x="360" y="88" text-anchor="middle" font-size="25" font-weight="900" fill="#EA580C">六年级高华第七课</text>
+          <text x="360" y="124" text-anchor="middle" font-size="22" font-weight="900" fill="#0369A1">《新加坡的过去与现在》</text>
+          <text x="100" y="116" text-anchor="middle" font-size="56">🏙️</text>
+          <text x="620" y="116" text-anchor="middle" font-size="56">🎨</text>
+        </svg>
+      </div>
+
+      <h1 class="font-fun text-3xl sm:text-5xl text-orange-500 mb-3">
+        语文互动游戏
+      </h1>
+      <div class="inline-block bg-amber-100 text-amber-800 border-2 border-amber-300 px-5 py-1.5 rounded-full text-sm sm:text-base font-extrabold mb-6">
+        完整收录 42 个词语 · 释义 · 搭配 · 字辨 · 例句 · 3D互动闪卡
+      </div>
+
+      <!-- 五大关卡卡片网格 -->
+      <div id="stage-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 max-w-3xl mx-auto mb-8 text-left">
+        <!-- 动态生成 -->
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-3">
+        <button type="button" id="btn-open-flashcards" class="btn-3d bg-gradient-to-r from-sky-500 to-blue-600 text-white font-fun text-2xl px-8 py-3.5 rounded-full">
+          🃏 互动闪卡
+        </button>
+        <button type="button" id="btn-start-all" class="btn-3d bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-white font-fun text-2xl px-9 py-3.5 rounded-full">
+          🚀 闯关游戏
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 主答题舞台 ==================== -->
+    <section id="view-game" class="hidden">
+      <div class="bg-white/95 rounded-3xl border-4 border-amber-300 shadow-xl p-4 sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b-2 border-slate-100">
+          <span id="q-tag" class="bg-amber-100 text-amber-800 border border-amber-300 text-xs sm:text-sm font-black px-3 py-1 rounded-full">第二关 · 分辨字形</span>
+          <span id="q-step-label" class="text-xs sm:text-sm font-extrabold text-slate-500">本关第 1 / 3 题</span>
+        </div>
+
+        <div class="bg-sky-50/90 border-2 border-sky-200 rounded-2xl p-4 mb-5">
+          <div class="text-xs font-black text-sky-600 mb-1" id="q-cmd-hint">👉 点选最恰当的答案！</div>
+          <h3 id="q-stem" class="text-lg sm:text-xl font-black text-slate-800 leading-relaxed whitespace-pre-line"></h3>
+        </div>
+
+        <div id="q-body"></div>
+
+        <!-- 解析反馈框 -->
+        <div id="q-feedback" class="hidden mt-5 rounded-2xl p-4 sm:p-5 border-2 animate-pop">
+          <div class="flex items-start gap-3">
+            <div id="fb-emoji" class="text-4xl shrink-0">🎉</div>
+            <div class="flex-1">
+              <div id="fb-title" class="font-black text-lg sm:text-xl mb-1">答对啦！+10 分！</div>
+              <div id="fb-explain" class="text-sm sm:text-base leading-relaxed font-medium whitespace-pre-line"></div>
+            </div>
+          </div>
+          <div class="mt-4 flex justify-end">
+            <button type="button" id="btn-next" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-black text-base sm:text-lg px-7 py-2.5 rounded-full">
+              下一题 ➡️
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 内置 42 词 3D 互动闪卡模式 ==================== -->
+    <section id="view-flashcard" class="hidden space-y-4">
+      <div class="bg-white/95 rounded-2xl border-3 border-sky-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+        <div class="flex items-center gap-2">
+          <span class="bg-sky-600 text-white font-black text-xs px-3 py-1 rounded-xl">🃏 第一关 · 42词闪卡</span>
+          <select id="fc-selector" class="bg-sky-50 border-2 border-sky-300 rounded-xl px-2 py-1 font-bold text-sm text-sky-900 focus:outline-none"></select>
+        </div>
+        <div class="text-sm font-black text-sky-800">
+          第 <span id="fc-pos">1</span> / 42 词
+        </div>
+        <button type="button" id="btn-fc-shuffle" class="btn-3d bg-purple-500 text-white text-xs font-black px-3 py-1.5 rounded-xl">🔀 随机顺序</button>
+      </div>
+
+      <div class="perspective-stage">
+        <div id="flashcard-el" class="flashcard-inner">
+          <!-- 正面：图画 + 英文 + 解释 -->
+          <div class="card-face card-front">
+            <span id="fc-front-badge" class="bg-amber-100 text-amber-800 px-4 py-1 rounded-full text-sm font-black">第 1 词 · 看图和解释说出华文词语</span>
+            <div id="fc-emoji" class="text-[110px] leading-none my-2">🖼️</div>
+            <div class="text-center">
+              <div id="fc-english" class="font-en text-4xl sm:text-5xl font-bold text-sky-700 mb-2">measure word</div>
+              <div id="fc-hint" class="text-lg sm:text-xl font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2">解释：量词，用于布、图画等</div>
+              <div class="text-xs font-bold text-slate-400 mt-2">👆 点击卡片 3D 翻转核对答案</div>
+            </div>
+          </div>
+          <!-- 背面：拼音 + 楷体大字 + 搭配 + 字辨/例句 -->
+          <div class="card-face card-back">
+            <div class="w-full flex items-center justify-between">
+              <span id="fc-back-badge" class="bg-sky-600 text-white px-3.5 py-1 rounded-full text-sm font-black">答案揭晓</span>
+              <button type="button" id="btn-fc-speak" class="btn-3d bg-sky-500 text-white text-sm font-black px-3.5 py-1 rounded-full">🔊 听读音</button>
+            </div>
+            <div class="text-center my-2">
+              <div id="fc-word-ruby" class="flex flex-wrap items-end justify-center gap-x-5 sm:gap-x-7 gap-y-2">
+                <!-- 动态逐字生成：拼音精准居中在对应汉字正上方 -->
+              </div>
+            </div>
+            <div class="w-full bg-white/95 border-2 border-amber-300 rounded-2xl p-3 text-center space-y-1">
+              <div id="fc-collocation" class="text-lg sm:text-xl font-black text-slate-800">搭配：一幅画 · 五幅布 · 一幅对联</div>
+              <div id="fc-extra" class="text-sm sm:text-base font-bold text-sky-800">辨字：副(一副眼镜) · 福(幸福) · 富(丰富)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-4 pt-1">
+        <button type="button" id="btn-fc-prev" class="btn-3d bg-white border-2 border-amber-400 text-amber-900 font-black px-6 py-2.5 rounded-full">⬅️ 上一词</button>
+        <button type="button" id="btn-fc-flip" class="btn-3d bg-gradient-to-r from-sky-500 to-blue-600 text-white font-black px-8 py-2.5 rounded-full">🔄 翻转卡片</button>
+        <button type="button" id="btn-fc-next" class="btn-3d bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black px-6 py-2.5 rounded-full">下一词 ➡️</button>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 错字三选一纠错弹窗 ==================== -->
+    <div id="fix-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white border-4 border-rose-400 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl animate-pop">
+        <div class="text-5xl mb-2">🔍</div>
+        <h3 class="font-fun text-2xl text-rose-600 mb-1">点选正确的字！</h3>
+        <p id="fix-modal-desc" class="text-slate-600 font-bold text-sm mb-5"></p>
+        <div id="fix-modal-choices" class="grid grid-cols-3 gap-3 mb-4"></div>
+        <button type="button" id="btn-close-fix" class="text-xs font-bold text-slate-400 hover:text-slate-600 underline">取消</button>
+      </div>
+    </div>
+
+    <!-- ==================== 5. 关卡结算页 ==================== -->
+    <section id="view-result" class="hidden bg-white/95 rounded-3xl border-4 border-amber-400 shadow-2xl p-6 sm:p-9 text-center">
+      <div class="text-6xl mb-2">🏆 🎉 ⭐</div>
+      <h2 id="res-title" class="font-fun text-3xl sm:text-5xl text-orange-500 mb-2">关卡挑战完成！</h2>
+      <p id="res-subtitle" class="text-slate-600 text-base sm:text-lg font-bold mb-6">你已经掌握了《新加坡的过去与现在》本关核心词语！</p>
+      <div class="max-w-md mx-auto bg-gradient-to-br from-amber-100 via-yellow-50 to-orange-100 border-3 border-amber-400 rounded-3xl p-6 mb-6">
+        <div class="text-sm font-extrabold text-amber-800">累计总得分</div>
+        <div class="text-6xl font-black text-orange-600 my-2"><span id="res-score">0</span> <span class="text-2xl">分</span></div>
+      </div>
+      <div class="flex flex-wrap justify-center gap-3">
+        <button type="button" id="btn-next-stage-res" class="btn-3d bg-gradient-to-r from-sky-500 to-blue-600 text-white font-black text-lg px-7 py-3 rounded-full">➡️ 进入下一关</button>
+        <button type="button" id="btn-home-res" class="btn-3d bg-amber-400 text-slate-900 font-black text-lg px-7 py-3 rounded-full">🏠 返回主页</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==================== 1. 音效与彩带特效 ====================
+    let isMuted = false;
+    let audioCtx = null;
+    function playTone(freqs, type = 'triangle', step = 0.06, dur = 0.2, vol = 0.14) {
+      if (isMuted) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      freqs.forEach((f, i) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f, now + i * step);
+        g.gain.setValueAtTime(vol, now + i * step);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * step + dur);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now + i * step); osc.stop(now + i * step + dur + 0.02);
+      });
+    }
+    const sfx = {
+      tap: () => playTone([540, 680], 'sine', 0.04, 0.08, 0.1),
+      win: () => playTone([523.25, 659.25, 783.99, 1046.5], 'triangle', 0.06, 0.22, 0.16),
+      err: () => playTone([230, 175], 'sawtooth', 0.09, 0.2, 0.1)
+    };
+
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let fxList = [];
+    function resizeFx() { fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeFx);
+    resizeFx();
+
+    function burstFx(count = 32) {
+      const icons = ['⭐', '🎉', '✨', '🏙️'];
+      for (let i = 0; i < count; i++) {
+        fxList.push({
+          x: window.innerWidth * 0.5 + (Math.random() - 0.5) * 200,
+          y: window.innerHeight * 0.42,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 0.85) * 14 - 2,
+          g: 0.34,
+          icon: icons[i % icons.length],
+          size: 18 + Math.random() * 10,
+          life: 80
+        });
+      }
+      if (fxList.length <= count) loopFx();
+    }
+    function loopFx() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      fxList.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.vy += p.g; p.life -= 1.6;
+        fxCtx.globalAlpha = Math.max(0, p.life / 80);
+        fxCtx.font = `${p.size}px sans-serif`;
+        fxCtx.fillText(p.icon, p.x, p.y);
+      });
+      fxList = fxList.filter(p => p.life > 0);
+      if (fxList.length > 0) requestAnimationFrame(loopFx);
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // ==================== 2. 完整 42 词库（六年级高华第7课《新加坡的过去与现在》） ====================
+    const VOCAB_42 = [
+      { id: 1, hanzi: "幅", pinyin: "fú", english: "measure word", hint: "量词，用于布、图画等长条或方形的东西", collocation: "一幅画 · 五幅布 · 一幅对联", extra: "辨字：幅—一副眼镜/幸福/丰富 | 办公室门口挂着一幅对联。", emoji: "🖼️" },
+      { id: 2, hanzi: "壁画", pinyin: "bì huà", english: "mural", hint: "画在墙上或石壁上的画", collocation: "现代壁画 · 手工壁画", extra: "辨字：壁—手臂/躲避/逼迫 | 槟城以现代壁画而闻名于世。", emoji: "🎨" },
+      { id: 3, hanzi: "抄抄写写", pinyin: "chāo chāo xiě xiě", english: "writing", hint: "在纸上写字", collocation: "罚抄课文 · 抄写文章", extra: "辨字：抄—沙子/吵闹/巧妙/多少 | 弟弟喜欢在纸上抄抄写写。", emoji: "✍️" },
+      { id: 4, hanzi: "赚钱养家", pinyin: "zhuàn qián yǎng jiā", english: "make money for family", hint: "用挣得的钱财维持家庭生活", collocation: "投资赚钱 · 赚了不少钱", extra: "辨字：赚—道歉/兼并/谦虚 | 爸爸起早贪黑就是要赚钱养家。", emoji: "💰" },
+      { id: 5, hanzi: "行业", pinyin: "háng yè", english: "industry", hint: "提供同类商品或服务的公司", collocation: "保险行业 · 不同行业 · 各行各业", extra: "辨字：业—亚洲 | 爸爸和妈妈从事着不同的行业。", emoji: "💼" },
+      { id: 6, hanzi: "建筑工地", pinyin: "jiàn zhù gōng dì", english: "construction site", hint: "进行土木建筑工程的地点", collocation: "建筑设计 · 建筑物 · 修桥筑路", extra: "辨字：建—健康 | 筑—庆祝/巩固 | 工地上出现红头巾的身影。", emoji: "🏗️" },
+      { id: 7, hanzi: "气氛", pinyin: "qì fēn", english: "atmosphere", hint: "特定环境中给人强烈感觉的情调", collocation: "紧张气氛 · 快乐气氛 · 节日气氛", extra: "辨字：氛—分开/份数/纷纷/芬芳/面粉", emoji: "✨" },
+      { id: 8, hanzi: "参与", pinyin: "cān yù", english: "participate", hint: "参加（事物的计划、讨论、处理）", collocation: "参与计划 · 参加", extra: "辨字：参—悲惨/诊治 | 他曾经参与比赛计划的制定工作。", emoji: "🤝" },
+      { id: 9, hanzi: "局", pinyin: "jú", english: "bureau; board", hint: "机关及团体组织分工办事的单位", collocation: "教育局 · 卫生局 · 市区重建局", extra: "辨字：局—句子/剧本/巨人/根据 | 妈妈在国家发展局工作。", emoji: "🏢" },
+      { id: 10, hanzi: "高楼大厦", pinyin: "gāo lóu dà shà", english: "tall building", hint: "很高的房子和楼房", collocation: "到处都是高楼大厦", extra: "辨字：厦—夏天 | 新加坡是国际大都市，到处都是高楼大厦。", emoji: "🏙️" },
+      { id: 11, hanzi: "贡献", pinyin: "gòng xiàn", english: "contribution", hint: "奉献给别人或推动社会进步", collocation: "做出贡献 · 贡献青春 · 捐献", extra: "辨字：贡—负责/贪心 | 献—现在/直线/无限", emoji: "🌟" },
+      { id: 12, hanzi: "位置", pinyin: "wèi zhì", english: "position; place; location", hint: "所占的地方，所处的方位", collocation: "不同位置 · 所处位置 · 放置", extra: "辨字：置—口罩/直线/值得/植物", emoji: "📍" },
+      { id: 13, hanzi: "政府", pinyin: "zhèng fǔ", english: "government", hint: "国家行政机关", collocation: "政府信息 · 政府学校 · 政府部门", extra: "辨字：政—征收/证明 | 府—付钱/符合/俯身/附近", emoji: "🏛️" },
+      { id: 14, hanzi: "巷", pinyin: "xiàng", english: "alley", hint: "又窄又长的小街道（胡同、里弄）", collocation: "大街小巷 · 走街串巷 · 后巷", extra: "辨字：巷—香港/考卷/仓库/疲倦 | 酒香不怕巷子深。", emoji: "🏘️" },
+      { id: 15, hanzi: "景物", pinyin: "jǐng wù", english: "scenery", hint: "可供观赏的风景和事物", collocation: "不同景物 · 景物依旧", extra: "辨字：物—特别/水雾 | 景物在我们的生活中无处不在。", emoji: "🏞️" },
+      { id: 16, hanzi: "巧妙", pinyin: "qiǎo miào", english: "ingenious; clever", hint: "精巧美妙，灵巧高明", collocation: "设计巧妙 · 方法巧妙 · 计策巧妙", extra: "辨字：巧—亏钱 | 妙—沙滩/吵闹/分秒必争/抄写", emoji: "💡" },
+      { id: 17, hanzi: "结合", pinyin: "jié hé", english: "combination", hint: "发生密切联系，组成整体", collocation: "结合在一起 · 理论结合实际", extra: "辨字：结—洁白/吉利 | 团结/蝴蝶结", emoji: "🔗" },
+      { id: 18, hanzi: "印象", pinyin: "yìn xiàng", english: "impression", hint: "客观事物在头脑里留下的迹象", collocation: "留下印象 · 不同的印象 · 印象深刻", extra: "辨字：印—迎接 | 象—好像 | 印刷/手印/脚印", emoji: "🧠" },
+      { id: 19, hanzi: "深刻", pinyin: "shēn kè", english: "profound", hint: "感受程度很深的", collocation: "教训深刻 · 印象深刻 · 记忆深刻", extra: "辨字：深—探查 | 刻—应该/孩子/咳嗽", emoji: "📌" },
+      { id: 20, hanzi: "登陆", pinyin: "dēng lù", english: "land", hint: "渡过海洋或江河登上陆地", collocation: "台风登陆 · 海军登陆", extra: "辨字：登—橙子/矮凳 | 陆—陆地/海军陆战队", emoji: "⚓" },
+      { id: 21, hanzi: "一模一样", pinyin: "yī mú yī yàng", english: "exactly the same", hint: "同一个模子出来的，样子完全相同", collocation: "模样 · 模仿 · 模型", extra: "辨字：模—摸着/魔鬼 | 这两件衣服样式一模一样。", emoji: "👯" },
+      { id: 22, hanzi: "雕像", pinyin: "diāo xiàng", english: "statue", hint: "雕刻塑造的人或动物形象", collocation: "人物雕像 · 雕刻 · 雕塑", extra: "例句：我们的校园里有一个孔子的雕像。", emoji: "🗿" },
+      { id: 23, hanzi: "移民", pinyin: "yí mín", english: "immigration", hint: "迁往外地或国外永久定居", collocation: "技术移民 · 移民美国", extra: "辨字：移—多少/容易/阿姨/便宜 | 移动/转移", emoji: "✈️" },
+      { id: 24, hanzi: "表现", pinyin: "biǎo xiàn", english: "behave; expression", hint: "施展出来；显露出来", collocation: "行为表现 · 表现沉着 · 表扬", extra: "辨字：表—养家/青春/衣服 | 表情/手表/表面", emoji: "🎭" },
+      { id: 25, hanzi: "走廊", pinyin: "zǒu láng", english: "corridor", hint: "有顶的过道", collocation: "打扫走廊 · 宽阔的走廊 · 有盖走廊", extra: "辨字：廊—天气晴朗/新郎/榔头", emoji: "🚶" },
+      { id: 26, hanzi: "吊", pinyin: "diào", english: "hang", hint: "悬挂", collocation: "吊起来 · 吊车 · 吊灯 · 吊兰 · 吊扇", extra: "辨字：吊—城市/卡车/纸巾/掉东西/雕像", emoji: "🏮" },
+      { id: 27, hanzi: "篮子", pinyin: "lán zi", english: "basket", hint: "用竹子、塑料等做成的装东西器具", collocation: "竹篮 · 篮球 · 竹篮打水一场空", extra: "辨字：篮—监狱/蓝色/蓝天 | 奶奶去巴刹总是带着一个篮子。", emoji: "🧺" },
+      { id: 28, hanzi: "租", pinyin: "zū", english: "rent; lease", hint: "花钱跟别人借用一段时间", collocation: "出租 · 租车 · 租借 · 租书 · 租房子", extra: "辨字：租—组长/组屋/祖国/阻止", emoji: "🔑" },
+      { id: 29, hanzi: "出租", pinyin: "chū zū", english: "rent out", hint: "收取费用让别人在约定期限内使用", collocation: "出租图书 · 出租房屋", extra: "例句：爷爷把空房子出租，顺便赚取租金。", emoji: "🏠" },
+      { id: 30, hanzi: "津津有味", pinyin: "jīn jīn yǒu wèi", english: "with great relish", hint: "觉得有趣味，特别感兴趣", collocation: "读得津津有味 · 听得津津有味", extra: "辨字：津—遵守纪律/禁不住/进门", emoji: "😋" },
+      { id: 31, hanzi: "吩咐", pinyin: "fēn fù", english: "tell; instruct", hint: "口头指派或命令，告诉", collocation: "吩咐别人 · 嘱咐", extra: "辨字：吩—米粉/打扮/纷纷/气氛 | 付—付钱/附近/政府", emoji: "🗣️" },
+      { id: 32, hanzi: "捏（住）", pinyin: "niē zhù", english: "pinch; hold tightly", hint: "用手指夹住、压扁某物", collocation: "捏住鼻子 · 捏住口袋 · 捏了一把汗", extra: "例句：小孩子们一个个都捏住鼻子，走散开了。", emoji: "🤏" },
+      { id: 33, hanzi: "左邻右舍", pinyin: "zuǒ lín yòu shè", english: "neighbours", hint: "左右的邻居", collocation: "街坊邻居 · 左右邻居 · 隔壁邻居", extra: "辨字：邻—打铃/可怜/命令/部门 | 居—书局/剧场", emoji: "🏡" },
+      { id: 34, hanzi: "称为", pinyin: "chēng wéi", english: "be known as", hint: "叫做", collocation: "称呼 · 名称 · 对称 · 人称", extra: "辨字：称—你们 | 妈妈的妈妈称为外婆。", emoji: "🏷️" },
+      { id: 35, hanzi: "底层", pinyin: "dǐ céng", english: "ground floor", hint: "建筑物地面上最底下的一层", collocation: "大楼底层 · 柜子底层 · 社会底层", extra: "辨字：底—低头/第一/地下 | 层—曾经/尾巴/展览", emoji: "🏬" },
+      { id: 36, hanzi: "楼梯", pinyin: "lóu tī", english: "staircase", hint: "上下楼用的阶梯", collocation: "上下楼梯 · 楼梯结构 · 电梯 · 滑梯", extra: "辨字：楼—漏雨 | 梯—弟弟/第一课", emoji: "🪜" },
+      { id: 37, hanzi: "连环画", pinyin: "lián huán huà", english: "picture-story book", hint: "以连续图画叙述故事的小人书", collocation: "一本连环画 · 环境 · 环保", extra: "辨字：环—怀抱/坏人/不是/还书/幻想", emoji: "📖" },
+      { id: 38, hanzi: "摊子", pinyin: "tān zi", english: "stall", hint: "设在路旁、广场上无铺面的售货处", collocation: "水果摊子 · 各种摊子 · 摊位", extra: "辨字：摊—困难/海滩/准备/推门", emoji: "🛒" },
+      { id: 39, hanzi: "糕饼", pinyin: "gāo bǐng", english: "pastries & biscuits", hint: "糕点和饼干的合称", collocation: "各种糕饼 · 糕饼店 · 蛋糕 · 煎饼", extra: "辨字：糕—糟糕/米粒/粗心/糖果 | 饼—饥饿/吃饭", emoji: "🍰" },
+      { id: 40, hanzi: "汗衫", pinyin: "hàn shān", english: "T-shirt", hint: "贴身穿的轻薄上衣", collocation: "儿童汗衫 · 一件汗衫 · 衬衫", extra: "辨字：衫—修改/删除 | 汗—满头大汗/汗水/汗滴", emoji: "👕" },
+      { id: 41, hanzi: "盖子", pinyin: "gài zi", english: "cover; lid", hint: "盖上（动词）；盖子（名词）", collocation: "水瓶盖子 · 圆形盖子 · 遮盖", extra: "辨字：盖—水盆/丰盛/益处/盘子", emoji: "🫙" },
+      { id: 42, hanzi: "清晨", pinyin: "qīng chén", english: "early morning", hint: "早晨，刚刚日出的时候", collocation: "每天清晨 · 早晨 · 晨风", extra: "辨字：晨—星星/最早/景色/容易", emoji: "🌅" }
+    ];
+
+    // ==================== 3. 四大闯关题型题库（紧扣第7课原版例句与字辨） ====================
+    const STAGES = [
+      {
+        id: 1,
+        icon: '🔍',
+        title: '第二关 · 分辨字形',
+        subtitle: '形近字填空 + 改错字',
+        questions: [
+          {
+            tag: '第二关 · 形近字填空',
+            cmd: '👉 点击字卡，填进正确的括号里！',
+            stem: '分辨“幅/副/福”与“壁/避”：',
+            type: 'fill_slots',
+            parts: ['1. 培青学校的办公室门口挂着一（', '）对联。\n2. 爸爸买了一（', '）新眼镜。\n3. 马来西亚槟城以现代（', '）画而闻名于世。\n4. 我们过马路时要躲（', '）来往的车辆。'],
+            answers: ['幅', '副', '壁', '避'],
+            cards: ['幅', '副', '壁', '避', '福'],
+            explain: '“一幅对联”用巾字旁“幅”；“一副眼镜”用立刀旁“副”；“壁画”用土字底“壁”；“躲避”用走之底“避”。'
+          },
+          {
+            tag: '第二关 · 改错字',
+            cmd: '👉 点一点句子里的红色错别字，改正确！',
+            stem: '找出下面 4 句话中的错别字：',
+            type: 'fix_list',
+            items: [
+              { num: '1', before: '奶奶去巴刹买菜时总是带着一个', wrong: '（蓝）', after: '子。', right: '篮', choices: ['篮', '监', '兰'], tip: '装菜的器具用竹字头的“篮”。' },
+              { num: '2', before: '刚到一个新的地方，人们总是会', wrong: '（组）', after: '房子住一段时间。', right: '租', choices: ['租', '祖', '阻'], tip: '花钱借用房子用禾木旁的“租”。' },
+              { num: '3', before: '为了锻炼身体，爸爸下班回家总是走楼', wrong: '（弟）', after: '。', right: '梯', choices: ['梯', '第', '递'], tip: '上下楼的阶梯用木字旁的“梯”。' },
+              { num: '4', before: '奶奶小时候经常去牛车水租连', wrong: '（怀）', after: '画看。', right: '环', choices: ['环', '坏', '还'], tip: '“连环画”用王字旁的“环”。' }
+            ],
+            explain: '正确答案：1. 篮子  2. 租房子  3. 楼梯  4. 连环画。'
+          },
+          {
+            tag: '第二关 · 形近字填空',
+            cmd: '👉 点击字卡，分辨“租/组”和“摊/滩”！',
+            stem: '把正确的字送回家：',
+            type: 'fill_slots',
+            parts: ['1. 爷爷把空房子出（', '），赚取租金。\n2. 我和同学们住在同一个（', '）屋区。\n3. 士林夜市的流动（', '）子卖着各种货物。\n4. 周末我们一家人去圣淘沙海（', '）玩沙。'],
+            answers: ['租', '组', '摊', '滩'],
+            cards: ['租', '组', '摊', '滩', '推'],
+            explain: '“出租”用禾木旁“租”；“组屋”用绞丝旁“组”；“摊子”用提手旁“摊”；“海滩”用三点水“滩”。'
+          }
+        ]
+      },
+      {
+        id: 2,
+        icon: '⚙️',
+        title: '第三关 · 词语搭配',
+        subtitle: '左右词语搭配连线',
+        questions: [
+          {
+            tag: '第三关 · 词语搭配（一）',
+            cmd: '👉 先点左边橙色词语，再点右边最合适的搭配！',
+            stem: '帮下面 4 组词语找到好朋友：',
+            type: 'pair_match',
+            pairs: [
+              { left: '建筑', right: '工地' },
+              { left: '做出', right: '贡献' },
+              { left: '留下', right: '印象' },
+              { left: '设计', right: '巧妙' }
+            ],
+            explain: '词语搭配：建筑工地、做出贡献、留下印象、设计巧妙！'
+          },
+          {
+            tag: '第三关 · 词语搭配（二）',
+            cmd: '👉 先点左边橙色词语，再点右边最合适的搭配！',
+            stem: '把下面 4 组本课搭配连在一起：',
+            type: 'pair_match',
+            pairs: [
+              { left: '打扫', right: '走廊' },
+              { left: '大街', right: '小巷' },
+              { left: '捏住', right: '鼻子' },
+              { left: '节日', right: '气氛' }
+            ],
+            explain: '词语搭配：打扫走廊、大街小巷、捏住鼻子、节日气氛！'
+          }
+        ]
+      },
+      {
+        id: 3,
+        icon: '📖',
+        title: '第四关 · 选词填空',
+        subtitle: '紧扣全部 42 词材料原版例句单选',
+        questions: [
+          {
+            tag: '第四关 · 选词填空',
+            cmd: '👉 选出最适合填入例句的词语！',
+            stem: '在早期的新加坡________上都会出现红头巾的身影。',
+            type: 'choice',
+            options: [
+              { text: '建筑工地', ok: true },
+              { text: '连环画', ok: false },
+              { text: '走廊', ok: false },
+              { text: '摊子', ok: false }
+            ],
+            explain: '“建筑工地”指进行土木工程建设的地点。'
+          },
+          {
+            tag: '第四关 · 选词填空',
+            cmd: '👉 选出最适合填入例句的词语！',
+            stem: '爸爸正在________地吃着刚买的鸡饭，吃得满嘴是油。',
+            type: 'choice',
+            options: [
+              { text: '津津有味', ok: true },
+              { text: '一模一样', ok: false },
+              { text: '左邻右舍', ok: false },
+              { text: '高楼大厦', ok: false }
+            ],
+            explain: '“津津有味”形容觉得有趣味、吃得香或看得出神。'
+          },
+          {
+            tag: '第四关 · 选词填空',
+            cmd: '👉 选出最适合填入例句的词语！',
+            stem: '居住在组屋的________，都能友好相处。',
+            type: 'choice',
+            options: [
+              { text: '左邻右舍', ok: true },
+              { text: '高楼大厦', ok: false },
+              { text: '一模一样', ok: false },
+              { text: '抄抄写写', ok: false }
+            ],
+            explain: '“左邻右舍”指左右的邻居。'
+          },
+          {
+            tag: '第四关 · 选词填空',
+            cmd: '👉 选出最适合填入例句的词语！',
+            stem: '新加坡在全岛建造了很多有盖________。',
+            type: 'choice',
+            options: [
+              { text: '走廊', ok: true },
+              { text: '楼梯', ok: false },
+              { text: '巷子', ok: false },
+              { text: '壁画', ok: false }
+            ],
+            explain: '“走廊”指有顶的过道。'
+          },
+          {
+            tag: '第四关 · 选词填空',
+            cmd: '👉 选出最适合填入例句的词语！',
+            stem: '________的公园，经常可以看到附近的居民在运动。',
+            type: 'choice',
+            options: [
+              { text: '清晨', ok: true },
+              { text: '底层', ok: false },
+              { text: '位置', ok: false },
+              { text: '行业', ok: false }
+            ],
+            explain: '“清晨”指早晨刚刚日出的时候。'
+          }
+        ]
+      },
+      {
+        id: 4,
+        icon: '💡',
+        title: '第五关 · 选择词义',
+        subtitle: '看中英释义，快猜华文词语',
+        questions: [
+          {
+            tag: '第五关 · 选择词义',
+            cmd: '👉 根据解释，选出对应的华文词语！',
+            stem: '解释：画在墙上或石壁上的画（<span class="font-en text-2xl sm:text-3xl text-sky-700 font-bold">mural</span>）',
+            type: 'choice',
+            options: [
+              { text: '壁画', ok: true },
+              { text: '连环画', ok: false },
+              { text: '雕像', ok: false },
+              { text: '景物', ok: false }
+            ],
+            explain: '“壁画”指画在墙上或石壁上的画。'
+          },
+          {
+            tag: '第五关 · 选择词义',
+            cmd: '👉 根据解释，选出对应的华文词语！',
+            stem: '解释：特定环境中给人强烈感觉的景象或情调（<span class="font-en text-2xl sm:text-3xl text-sky-700 font-bold">atmosphere</span>）',
+            type: 'choice',
+            options: [
+              { text: '气氛', ok: true },
+              { text: '印象', ok: false },
+              { text: '表现', ok: false },
+              { text: '位置', ok: false }
+            ],
+            explain: '“气氛”常搭配“紧张气氛、快乐气氛、节日气氛”。'
+          },
+          {
+            tag: '第五关 · 选择词义',
+            cmd: '👉 根据解释，选出对应的华文词语！',
+            stem: '解释：用连续的图画叙述故事、刻画人物（<span class="font-en text-2xl sm:text-3xl text-sky-700 font-bold">picture-story book</span>）',
+            type: 'choice',
+            options: [
+              { text: '连环画', ok: true },
+              { text: '壁画', ok: false },
+              { text: '糕饼', ok: false },
+              { text: '摊子', ok: false }
+            ],
+            explain: '“连环画”也称为小人书。'
+          }
+        ]
+      }
+    ];
+
+    // ==================== 4. 游戏状态与导航引擎 ====================
+    const state = {
+      stageIdx: 0,
+      qIdx: 0,
+      score: 0,
+      hearts: 3,
+      streak: 0,
+      completedStages: {},
+      answeredCurrent: false,
+      shuffledOptions: [],
+      slotValues: [],
+      activeSlot: 0,
+      shuffledCards: [],
+      leftSelected: null,
+      matchedList: [],
+      fixedMap: {}
+    };
+
+    function showView(id) {
+      ['view-home', 'view-game', 'view-flashcard', 'view-result'].forEach(v => {
+        document.getElementById(v).classList.add('hidden');
+      });
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function renderHomeCards() {
+      const grid = document.getElementById('stage-cards-grid');
+      grid.innerHTML = '';
+
+      // 第一张卡：42词 3D 互动闪卡
+      const fcCard = document.createElement('button');
+      fcCard.type = 'button';
+      fcCard.className = 'btn-3d p-5 rounded-2xl border-3 text-left bg-sky-50 hover:bg-sky-100 border-sky-400';
+      fcCard.innerHTML = `
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-3xl">🃏</span>
+          <span class="text-sm font-black px-2.5 py-0.5 rounded-full bg-sky-600 text-white">3D 翻转</span>
+        </div>
+        <div class="font-black text-lg sm:text-xl text-sky-900">第一关 · 42词闪卡</div>
+      `;
+      fcCard.addEventListener('click', openFlashcardMode);
+      grid.appendChild(fcCard);
+
+      STAGES.forEach((st, idx) => {
+        const done = state.completedStages[st.id];
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `btn-3d p-5 rounded-2xl border-3 text-left ${done ? 'bg-emerald-50 border-emerald-400' : 'bg-white hover:bg-amber-50 border-amber-300'}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-3xl">${st.icon}</span>
+            <span class="text-sm font-black px-2.5 py-0.5 rounded-full ${done ? 'bg-emerald-500 text-white' : 'bg-amber-100 text-amber-800'}">${done ? '✅ 已通关' : '点击进入'}</span>
+          </div>
+          <div class="font-black text-lg sm:text-xl text-slate-900">${st.title}</div>
+        `;
+        card.addEventListener('click', () => {
+          sfx.tap();
+          state.stageIdx = idx;
+          state.qIdx = 0;
+          document.getElementById('hud-bar').classList.remove('hidden');
+          showView('view-game');
+          renderQuestion();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function updateHud() {
+      const st = STAGES[state.stageIdx];
+      document.getElementById('hud-stage-name').textContent = st.title;
+      document.getElementById('hud-sub-progress').textContent = `本关进度 ${state.qIdx + 1} / ${st.questions.length}`;
+      document.getElementById('hud-progress-fill').style.width = `${Math.round(((state.qIdx + 1) / st.questions.length) * 100)}%`;
+      document.getElementById('hud-score').textContent = state.score;
+      document.getElementById('hud-hearts').textContent = '❤️'.repeat(state.hearts) + '🤍'.repeat(3 - state.hearts);
+      document.getElementById('hud-streak').textContent = state.streak >= 2 ? `🔥 ${state.streak}连对` : '';
+    }
+
+    function renderQuestion() {
+      state.answeredCurrent = false;
+      updateHud();
+      const st = STAGES[state.stageIdx];
+      const q = st.questions[state.qIdx];
+
+      document.getElementById('q-tag').textContent = q.tag;
+      document.getElementById('q-step-label').textContent = `本关第 ${state.qIdx + 1} / ${st.questions.length} 题`;
+      document.getElementById('q-cmd-hint').textContent = q.cmd;
+      document.getElementById('q-stem').innerHTML = q.stem;
+      document.getElementById('q-feedback').classList.add('hidden');
+
+      const body = document.getElementById('q-body');
+      body.innerHTML = '';
+
+      if (q.type === 'choice') {
+        state.shuffledOptions = shuffle(q.options);
+        buildChoiceUI(q, body);
+      } else if (q.type === 'fill_slots') {
+        state.slotValues = new Array(q.answers.length).fill(null);
+        state.activeSlot = 0;
+        state.shuffledCards = shuffle(q.cards);
+        buildFillSlotsUI(q, body);
+      } else if (q.type === 'pair_match') {
+        state.leftSelected = null;
+        state.matchedList = [];
+        buildPairMatchUI(q, body);
+      } else if (q.type === 'fix_list') {
+        state.fixedMap = {};
+        buildFixListUI(q, body);
+      }
+    }
+
+    function buildChoiceUI(q, body) {
+      const list = document.createElement('div');
+      list.className = 'grid grid-cols-1 gap-3';
+      const letters = ['A', 'B', 'C', 'D'];
+      state.shuffledOptions.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-3d text-left bg-white hover:bg-sky-50 border-2 border-slate-200 hover:border-sky-400 rounded-2xl p-4 text-lg font-bold text-slate-800 flex items-center gap-3';
+        btn.innerHTML = `<span class="w-9 h-9 rounded-full bg-sky-100 text-sky-700 font-black flex items-center justify-center shrink-0">${letters[i]}</span><span>${opt.text}</span>`;
+        btn.addEventListener('click', () => {
+          if (state.answeredCurrent) return;
+          list.querySelectorAll('button').forEach(b => (b.disabled = true));
+          if (opt.ok) btn.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-800');
+          else {
+            btn.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-800');
+            state.shuffledOptions.forEach((o, idx) => {
+              if (o.ok) list.children[idx].classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-800');
+            });
+          }
+          finishQuestion(opt.ok, q.explain);
+        });
+        list.appendChild(btn);
+      });
+      body.appendChild(list);
+    }
+
+    function buildFillSlotsUI(q, body) {
+      const box = document.createElement('div');
+      box.className = 'bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 text-lg sm:text-xl font-bold leading-loose text-slate-800 whitespace-pre-line mb-4';
+      q.parts.forEach((txt, idx) => {
+        const s = document.createElement('span');
+        s.textContent = txt;
+        box.appendChild(s);
+        if (idx < q.answers.length) {
+          const val = state.slotValues[idx];
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = `slot-pill ${state.activeSlot === idx ? 'active' : ''} ${val ? 'filled' : ''}`;
+          pill.textContent = val || '？';
+          pill.addEventListener('click', () => {
+            if (state.answeredCurrent) return;
+            sfx.tap();
+            if (state.slotValues[idx]) state.slotValues[idx] = null;
+            state.activeSlot = idx;
+            body.innerHTML = '';
+            buildFillSlotsUI(q, body);
+          });
+          box.appendChild(pill);
+        }
+      });
+      body.appendChild(box);
+
+      const cardsRow = document.createElement('div');
+      cardsRow.className = 'flex flex-wrap justify-center gap-3 mb-5';
+      state.shuffledCards.forEach(w => {
+        const used = state.slotValues.includes(w);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = used || state.answeredCurrent;
+        btn.className = `btn-3d px-5 py-2.5 rounded-2xl text-xl font-black border-2 ${used ? 'bg-slate-100 text-slate-400 border-slate-200' : 'bg-white hover:bg-sky-50 text-sky-700 border-sky-400'}`;
+        btn.textContent = w;
+        btn.addEventListener('click', () => {
+          if (state.answeredCurrent || used) return;
+          sfx.tap();
+          state.slotValues[state.activeSlot] = w;
+          const next = state.slotValues.findIndex(v => v === null);
+          if (next !== -1) state.activeSlot = next;
+          body.innerHTML = '';
+          buildFillSlotsUI(q, body);
+        });
+        cardsRow.appendChild(btn);
+      });
+      body.appendChild(cardsRow);
+
+      if (!state.answeredCurrent) {
+        const row = document.createElement('div');
+        row.className = 'text-center';
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.className = 'btn-3d bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black px-8 py-3 rounded-full text-lg';
+        okBtn.textContent = '✅ 确定提交';
+        okBtn.addEventListener('click', () => {
+          if (state.slotValues.includes(null)) return;
+          const ok = q.answers.every((ans, i) => ans === state.slotValues[i]);
+          finishQuestion(ok, q.explain);
+        });
+        row.appendChild(okBtn);
+        body.appendChild(row);
+      }
+    }
+
+    function buildPairMatchUI(q, body) {
+      const rightOrder = [2, 0, 3, 1];
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-2 gap-4 sm:gap-8 max-w-xl mx-auto my-2';
+
+      const leftCol = document.createElement('div');
+      leftCol.className = 'flex flex-col gap-3';
+      q.pairs.forEach((p, idx) => {
+        const matched = state.matchedList.includes(idx);
+        const sel = state.leftSelected === idx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = matched;
+        btn.className = `btn-3d py-3.5 px-3 rounded-2xl font-black text-lg border-2 ${matched ? 'bg-emerald-100 border-emerald-400 text-emerald-700' : sel ? 'bg-amber-400 border-amber-600 text-white scale-105' : 'bg-amber-50 border-amber-300 text-amber-900'}`;
+        btn.textContent = matched ? `✅ ${p.left}` : p.left;
+        btn.addEventListener('click', () => {
+          if (matched || state.answeredCurrent) return;
+          sfx.tap();
+          state.leftSelected = idx;
+          body.innerHTML = '';
+          buildPairMatchUI(q, body);
+        });
+        leftCol.appendChild(btn);
+      });
+
+      const rightCol = document.createElement('div');
+      rightCol.className = 'flex flex-col gap-3';
+      rightOrder.forEach(pairIdx => {
+        const p = q.pairs[pairIdx];
+        const matched = state.matchedList.includes(pairIdx);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = matched;
+        btn.className = `btn-3d py-3.5 px-3 rounded-2xl font-bold text-lg border-2 ${matched ? 'bg-emerald-100 border-emerald-400 text-emerald-700' : 'bg-sky-50 border-sky-300 text-sky-900'}`;
+        btn.textContent = matched ? `✅ ${p.right}` : p.right;
+        btn.addEventListener('click', () => {
+          if (matched || state.answeredCurrent || state.leftSelected === null) return;
+          if (state.leftSelected === pairIdx) {
+            sfx.win();
+            state.matchedList.push(pairIdx);
+            state.leftSelected = null;
+            body.innerHTML = '';
+            buildPairMatchUI(q, body);
+            if (state.matchedList.length === q.pairs.length) finishQuestion(true, q.explain);
+          } else {
+            sfx.err();
+            state.leftSelected = null;
+            body.innerHTML = '';
+            buildPairMatchUI(q, body);
+          }
+        });
+        rightCol.appendChild(btn);
+      });
+
+      grid.appendChild(leftCol);
+      grid.appendChild(rightCol);
+      body.appendChild(grid);
+    }
+
+    function buildFixListUI(q, body) {
+      const list = document.createElement('div');
+      list.className = 'space-y-3 mb-5';
+      q.items.forEach((item, idx) => {
+        const fixedVal = state.fixedMap[idx];
+        const row = document.createElement('div');
+        row.className = 'bg-amber-50/80 border-2 border-amber-200 rounded-2xl p-3.5 text-lg font-bold text-slate-800 flex flex-wrap items-center gap-1';
+        row.innerHTML = `<span class="bg-amber-500 text-white text-xs font-black px-2 py-0.5 rounded-lg mr-1.5">${item.num}</span><span>${item.before}</span>`;
+
+        const tBtn = document.createElement('button');
+        tBtn.type = 'button';
+        tBtn.className = `btn-3d px-3 py-0.5 mx-1 rounded-xl font-black text-xl border-2 ${fixedVal ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : 'bg-rose-100 border-rose-400 text-rose-700 underline decoration-wavy'}`;
+        tBtn.textContent = fixedVal ? `✅ ${fixedVal}` : item.wrong;
+        tBtn.addEventListener('click', () => {
+          if (state.answeredCurrent) return;
+          sfx.tap();
+          openFixModal(idx, item, q, body);
+        });
+        row.appendChild(tBtn);
+
+        const afterSpan = document.createElement('span');
+        afterSpan.textContent = item.after;
+        row.appendChild(afterSpan);
+        list.appendChild(row);
+      });
+      body.appendChild(list);
+    }
+
+    function openFixModal(idx, item, q, body) {
+      const modal = document.getElementById('fix-modal');
+      document.getElementById('fix-modal-desc').innerHTML = `把“<span class="text-rose-600 font-black">${item.wrong}</span>”改成：`;
+      const box = document.getElementById('fix-modal-choices');
+      box.innerHTML = '';
+      shuffle(item.choices).forEach(ch => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn-3d bg-sky-50 border-3 border-sky-400 text-sky-900 text-2xl font-black py-3 rounded-2xl';
+        b.textContent = ch;
+        b.addEventListener('click', () => {
+          if (ch === item.right) {
+            sfx.win();
+            state.fixedMap[idx] = ch;
+            modal.classList.add('hidden');
+            body.innerHTML = '';
+            buildFixListUI(q, body);
+            if (Object.keys(state.fixedMap).length === q.items.length) finishQuestion(true, q.explain);
+          } else {
+            sfx.err();
+            b.classList.add('bg-rose-100', 'border-rose-500', 'text-rose-700');
+          }
+        });
+        box.appendChild(b);
+      });
+      modal.classList.remove('hidden');
+    }
+
+    function finishQuestion(isCorrect, explainText) {
+      state.answeredCurrent = true;
+      const fb = document.getElementById('q-feedback');
+      const emoji = document.getElementById('fb-emoji');
+      const title = document.getElementById('fb-title');
+      const exp = document.getElementById('fb-explain');
+
+      fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-400', 'bg-rose-50', 'border-rose-300');
+      if (isCorrect) {
+        sfx.win();
+        burstFx(30);
+        state.score += 10;
+        state.streak += 1;
+        fb.classList.add('bg-emerald-50', 'border-emerald-400');
+        emoji.textContent = '🎉';
+        title.className = 'font-black text-lg sm:text-xl mb-1 text-emerald-700';
+        title.textContent = '回答正确！+10 分！';
+      } else {
+        sfx.err();
+        state.streak = 0;
+        if (state.hearts > 1) state.hearts -= 1;
+        fb.classList.add('bg-rose-50', 'border-rose-300');
+        emoji.textContent = '💡';
+        title.className = 'font-black text-lg sm:text-xl mb-1 text-rose-700';
+        title.textContent = '再记一次，看看解析吧！';
+      }
+      exp.textContent = explainText;
+      updateHud();
+
+      const st = STAGES[state.stageIdx];
+      document.getElementById('btn-next').textContent = state.qIdx === st.questions.length - 1 ? '🏆 完成本关' : '下一题 ➡️';
+    }
+
+    // ==================== 5. 3D 互动闪卡模式引擎 ====================
+    let fcDeck = [...VOCAB_42];
+    let fcIdx = 0;
+    let fcFlipped = false;
+
+    function openFlashcardMode() {
+      sfx.tap();
+      document.getElementById('hud-bar').classList.remove('hidden');
+      document.getElementById('hud-stage-name').textContent = '第一关 · 42词闪卡';
+      showView('view-flashcard');
+      const sel = document.getElementById('fc-selector');
+      sel.innerHTML = fcDeck.map((item, i) => `<option value="${i}">${item.id}. ${item.hanzi}</option>`).join('');
+      renderFlashcard();
+    }
+
+    function renderFlashcard() {
+      const item = fcDeck[fcIdx];
+      fcFlipped = false;
+      document.getElementById('flashcard-el').classList.remove('is-flipped');
+      document.getElementById('fc-pos').textContent = fcIdx + 1;
+      document.getElementById('fc-selector').value = fcIdx;
+      document.getElementById('fc-front-badge').textContent = `第 ${item.id} 词 · 看图和英文说出华文词语`;
+      document.getElementById('fc-emoji').textContent = item.emoji;
+      document.getElementById('fc-english').textContent = item.english;
+      document.getElementById('fc-hint').textContent = `解释：${item.hint}`;
+
+      // 逐字对齐：每个拼音刚好居中在对应汉字正上方，且字与拼音间距拉开
+      const pys = item.pinyin.trim().split(/\s+/);
+      let pyIdx = 0;
+      const rubyHtml = Array.from(item.hanzi).map(ch => {
+        if (ch === '（' || ch === '）') {
+          return `
+            <div class="flex flex-col items-center">
+              <span class="font-en text-2xl sm:text-4xl font-bold text-transparent leading-none mb-2 sm:mb-3">&nbsp;</span>
+              <span class="font-kaiti text-6xl sm:text-8xl font-black text-slate-400 leading-none">${ch}</span>
+            </div>
+          `;
+        }
+        const py = pys[pyIdx] || '';
+        pyIdx += 1;
+        return `
+          <div class="flex flex-col items-center">
+            <span class="font-en text-2xl sm:text-4xl font-bold text-rose-600 leading-none mb-2 sm:mb-3">${py}</span>
+            <span class="font-kaiti text-6xl sm:text-8xl font-black text-slate-900 leading-none">${ch}</span>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('fc-word-ruby').innerHTML = rubyHtml;
+
+      document.getElementById('fc-collocation').textContent = `搭配：${item.collocation}`;
+      document.getElementById('fc-extra').textContent = item.extra;
+    }
+
+    function flipFc() {
+      fcFlipped = !fcFlipped;
+      document.getElementById('flashcard-el').classList.toggle('is-flipped', fcFlipped);
+      if (fcFlipped) speakFc();
+    }
+
+    function speakFc() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(fcDeck[fcIdx].hanzi.replace(/[（）]/g, ''));
+        u.lang = 'zh-CN';
+        u.rate = 0.85;
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    // ==================== 6. 事件绑定 ====================
+    document.getElementById('btn-start-all').addEventListener('click', () => {
+      sfx.tap();
+      state.stageIdx = 0;
+      state.qIdx = 0;
+      document.getElementById('hud-bar').classList.remove('hidden');
+      showView('view-game');
+      renderQuestion();
+    });
+    document.getElementById('btn-open-flashcards').addEventListener('click', openFlashcardMode);
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      sfx.tap();
+      const st = STAGES[state.stageIdx];
+      if (state.qIdx < st.questions.length - 1) {
+        state.qIdx += 1;
+        renderQuestion();
+      } else {
+        state.completedStages[st.id] = true;
+        document.getElementById('res-score').textContent = state.score;
+        document.getElementById('res-title').textContent = `${st.title} · 通关！`;
+        document.getElementById('btn-next-stage-res').classList.toggle('hidden', state.stageIdx >= STAGES.length - 1);
+        showView('view-result');
+      }
+    });
+
+    document.getElementById('btn-next-stage-res').addEventListener('click', () => {
+      sfx.tap();
+      if (state.stageIdx < STAGES.length - 1) {
+        state.stageIdx += 1;
+        state.qIdx = 0;
+        showView('view-game');
+        renderQuestion();
+      }
+    });
+    document.getElementById('btn-home-res').addEventListener('click', () => {
+      sfx.tap();
+      document.getElementById('hud-bar').classList.add('hidden');
+      renderHomeCards();
+      showView('view-home');
+    });
+    document.getElementById('btn-home').addEventListener('click', () => {
+      sfx.tap();
+      document.getElementById('hud-bar').classList.add('hidden');
+      renderHomeCards();
+      showView('view-home');
+    });
+    document.getElementById('btn-close-fix').addEventListener('click', () => document.getElementById('fix-modal').classList.add('hidden'));
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      isMuted = !isMuted;
+      document.getElementById('btn-mute').textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    // 闪卡事件
+    document.getElementById('flashcard-el').addEventListener('click', (e) => {
+      if (e.target.closest('#btn-fc-speak')) return;
+      sfx.tap();
+      flipFc();
+    });
+    document.getElementById('btn-fc-flip').addEventListener('click', () => { sfx.tap(); flipFc(); });
+    document.getElementById('btn-fc-speak').addEventListener('click', (e) => { e.stopPropagation(); speakFc(); });
+    document.getElementById('btn-fc-prev').addEventListener('click', () => {
+      sfx.tap();
+      fcIdx = (fcIdx - 1 + fcDeck.length) % fcDeck.length;
+      renderFlashcard();
+    });
+    document.getElementById('btn-fc-next').addEventListener('click', () => {
+      sfx.tap();
+      fcIdx = (fcIdx + 1) % fcDeck.length;
+      renderFlashcard();
+    });
+    document.getElementById('fc-selector').addEventListener('change', (e) => {
+      fcIdx = Number(e.target.value);
+      renderFlashcard();
+    });
+    document.getElementById('btn-fc-shuffle').addEventListener('click', () => {
+      sfx.tap();
+      fcDeck = shuffle(VOCAB_42);
+      fcIdx = 0;
+      const sel = document.getElementById('fc-selector');
+      sel.innerHTML = fcDeck.map((item, i) => `<option value="${i}">${item.id}. ${item.hanzi}</option>`).join('');
+      renderFlashcard();
+    });
+
+    renderHomeCards();
+  </script>
+</body>
+</html>
